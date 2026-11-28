@@ -8,26 +8,34 @@
 # History
 # 2 Jan 2025 - updated to support Bookworm version of Raspberry Pi OS
 # 3 Jan 2025 - converted to support NFS booting rather than iscsi
+# 27 Nov 2026 - updated to suppport Trixie.  Also refactored where the NFS root is stored on the NAS.
 #
 
-# Install prerequisite packages
-sudo apt-get install -y dnsutils
+# Edit the following to match your configuration.
+OS_NAME=trixie
+NFS_SRV=nas02.bb.tjpetz.com
+ROOT_SHARE_PATH=/volume1/bbsrv04
+BOOT_SHARE_PATH=/volume1/nas02-pxe_boot/pi_boot
 
-# EDIT: update the following to match your ISCSI server, IQN, and NFS boot share.
+# Install prerequisite packages
+sudo apt-get install -y dnsutils nfs-common
+
+# Calculate dependent name variants
 SRV_NAME=`hostname`
-NFS_SRV=nas03.hs.tjpetz.com
-NFS_BOOT=$NFS_SRV:/volume1/nas03-pxe_boot/pi_boot
+NFS_SRV_SHORT=$(echo $NFS_SRV | cut -d . -f 1)
+NFS_BOOT=$BOOT_SHARE_PATH
 
 # compute key system configuration variables.
 NFS_SRV_IP=$(nslookup $NFS_SRV | grep "Address: " | head -n 1 | cut -d " " -f 2)
 SERIAL=$(cat /proc/cpuinfo | grep Serial | head -n 1 | cut -d : -f 2 | sed 's/ 10000000//')
-NFS_ROOT=$NFS_SRV_IP:/volume1/nas03-pxe_boot/nfs_root
+NFS_ROOT=$ROOT_SHARE_PATH  
 
 echo "SRV_NAME: $SRV_NAME"
 echo "NFS Server: $NFS_SRV"
 echo "NFS Server IP: $NFS_SRV_IP"
+echo "NFS_ROOT: $NFS_ROOT"
+echo "NFS_BOOT: $NFS_BOOT"
 echo "Serial: $SERIAL"
-echo "NFS Root: $NFS_ROOT"
 
 # make our mount points
 sudo mkdir /mnt/nfs_root
