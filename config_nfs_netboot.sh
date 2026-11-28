@@ -17,9 +17,6 @@ NFS_SRV=nas02.bb.tjpetz.com
 ROOT_SHARE_PATH=/volume1/bbsrv04
 BOOT_SHARE_PATH=/volume1/nas02-pxe_boot/pi_boot
 
-# Install prerequisite packages
-sudo apt-get install -y dnsutils nfs-common
-
 # Calculate dependent name variants
 SRV_NAME=`hostname`
 NFS_SRV_SHORT=$(echo $NFS_SRV | cut -d . -f 1)
@@ -28,7 +25,7 @@ NFS_BOOT=$NFS_SRV:$BOOT_SHARE_PATH
 # compute key system configuration variables.
 NFS_SRV_IP=$(nslookup $NFS_SRV | grep "Address: " | head -n 1 | cut -d " " -f 2)
 SERIAL=$(cat /proc/cpuinfo | grep Serial | head -n 1 | cut -d : -f 2 | sed 's/ 10000000//')
-NFS_ROOT=$NFS_SRV:$ROOT_SHARE_PATH/$OS_NAME/root 
+NFS_ROOT=$NFS_SRV_IP:$ROOT_SHARE_PATH/$OS_NAME/root 
 
 echo "SRV_NAME: $SRV_NAME"
 echo "NFS Server: $NFS_SRV"
@@ -37,29 +34,30 @@ echo "NFS_ROOT: $NFS_ROOT"
 echo "NFS_BOOT: $NFS_BOOT"
 echo "Serial: $SERIAL"
 
+# Install prerequisite packages
+sudo apt-get install -y dnsutils nfs-common
+
 # make our mount points
 sudo mkdir /mnt/nfs_root
 sudo mkdir /mnt/boot
 
 # mount the filesystem
 sudo mount $NFS_ROOT /mnt/nfs_root
-# sudo mkdir /mnt/nfs_root/$SRV_NAME
-# sudo mount $NFS_BOOT /mnt/boot
-# sudo mkdir /mnt/boot/$SERIAL
+sudo mount $NFS_BOOT /mnt/boot
 
 # sync the root except dynamic directories to the nfs share
-sudo rsync -axP --exclude /proc --exclude /run --exclude /sys --exclude /mnt --exclude /media --exclude /tmp —-sparse / /mnt/nfs_root
+sudo rsync -axP --exclude /proc --exclude /run --exclude /sys --exclude /mnt --exclude /media --exclude /tmp --exclude /var/swap —-sparse / /mnt/nfs_root
 # make the special directories
 sudo mkdir /mnt/nfs_root/{proc,run,sys,mnt,media,tmp}
 
 # Update configuration files
 
 # update fstab to not mount the SD card and to mount the boot directory via NFS
-sudo sed "s/^PARTUUID/#PARTUUID/" -i /mnt/nfs_root/$SRV_NAME/etc/fstab
-sudo echo "$NFS_BOOT/$SERIAL /boot/firmware nfs defaults" | sudo tee -a /mnt/nfs_root/$SRV_NAME/etc/fstab
+sudo sed "s/^PARTUUID/#PARTUUID/" -i /mnt/nfs_root/etc/fstab
+sudo echo "$NFS_BOOT/$SERIAL /boot/firmware nfs defaults" | sudo tee -a /mnt/nfs_root/etc/fstab
 
 # Build our NFS mounted /boot and make the machine specific boot directory
-sudo mount $NFS_BOOT /mnt/boot
+
 sudo mkdir /mnt/boot/$SERIAL
 sudo cp -r /boot/firmware/* /mnt/boot/$SERIAL/
 
