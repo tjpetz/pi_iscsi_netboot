@@ -23,12 +23,12 @@ sudo apt-get install -y dnsutils nfs-common
 # Calculate dependent name variants
 SRV_NAME=`hostname`
 NFS_SRV_SHORT=$(echo $NFS_SRV | cut -d . -f 1)
-NFS_BOOT=$BOOT_SHARE_PATH
+NFS_BOOT=$NFS_SRV:$BOOT_SHARE_PATH
 
 # compute key system configuration variables.
 NFS_SRV_IP=$(nslookup $NFS_SRV | grep "Address: " | head -n 1 | cut -d " " -f 2)
 SERIAL=$(cat /proc/cpuinfo | grep Serial | head -n 1 | cut -d : -f 2 | sed 's/ 10000000//')
-NFS_ROOT=$ROOT_SHARE_PATH  
+NFS_ROOT=$NFS_SRV:$ROOT_SHARE_PATH/$OS_NAME/root 
 
 echo "SRV_NAME: $SRV_NAME"
 echo "NFS Server: $NFS_SRV"
@@ -43,14 +43,14 @@ sudo mkdir /mnt/boot
 
 # mount the filesystem
 sudo mount $NFS_ROOT /mnt/nfs_root
-sudo mkdir /mnt/nfs_root/$SRV_NAME
-sudo mount $NFS_BOOT /mnt/boot
-sudo mkdir /mnt/boot/$SERIAL
+# sudo mkdir /mnt/nfs_root/$SRV_NAME
+# sudo mount $NFS_BOOT /mnt/boot
+# sudo mkdir /mnt/boot/$SERIAL
 
-# sync the root except dynamic directories to the iscsi drive
-sudo rsync -axP --exclude /proc --exclude /run --exclude /sys --exclude /mnt --exclude /media --exclude /tmp —-sparse / /mnt/nfs_root/$SRV_NAME
+# sync the root except dynamic directories to the nfs share
+sudo rsync -axP --exclude /proc --exclude /run --exclude /sys --exclude /mnt --exclude /media --exclude /tmp —-sparse / /mnt/nfs_root
 # make the special directories
-sudo mkdir /mnt/nfs_root/$SRV_NAME/{proc,run,sys,mnt,media,tmp}
+sudo mkdir /mnt/nfs_root/{proc,run,sys,mnt,media,tmp}
 
 # Update configuration files
 
@@ -65,7 +65,7 @@ sudo cp -r /boot/firmware/* /mnt/boot/$SERIAL/
 
 # make up the cmdline.txt
 cat << EOF | sudo tee /mnt/boot/$SERIAL/cmdline.txt
-root=/dev/nfs nfsroot=$NFS_ROOT/$SRV_NAME,vers=3 rw ip=dhcp rootwait
+root=/dev/nfs nfsroot=$NFS_ROOT,vers=3 rw ip=dhcp rootwait
 EOF
 
 # enable SSH
