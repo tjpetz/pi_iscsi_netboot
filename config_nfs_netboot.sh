@@ -17,7 +17,7 @@ sudo apt-get install -y dnsutils nfs-common
 # Edit the following to match your configuration.
 OS_NAME=trixie
 NFS_SRV=nas02.bb.tjpetz.com
-ROOT_SHARE_PATH=/volume1/bbsrv04
+ROOT_SHARE_BASE_PATH=/volume1
 BOOT_SHARE_PATH=/volume1/nas02-pxe_boot/pi_boot
 
 # Calculate dependent name variants
@@ -28,9 +28,9 @@ NFS_BOOT=$NFS_SRV:$BOOT_SHARE_PATH
 # compute key system configuration variables.
 NFS_SRV_IP=$(nslookup $NFS_SRV | grep "Address: " | head -n 1 | cut -d " " -f 2)
 SERIAL=$(cat /proc/cpuinfo | grep Serial | head -n 1 | cut -d : -f 2 | sed 's/ 10000000//')
-NFS_ROOT=$NFS_SRV_IP:$ROOT_SHARE_PATH/$OS_NAME/root 
+NFS_ROOT=$NFS_SRV_IP:$ROOT_SHARE_BASE_PATH/$SRV_NAME/$OS_NAME/root
 
-echo "SRV_NAME: $SRV_NAME"
+echo "SRV_NAME: $SRV_NAME"_
 echo "NFS Server: $NFS_SRV"
 echo "NFS Server IP: $NFS_SRV_IP"
 echo "NFS_ROOT: $NFS_ROOT"
