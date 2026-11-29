@@ -23,7 +23,7 @@ BOOT_SHARE_PATH=/volume1/nas02-pxe_boot/pi_boot
 # Calculate dependent name variants
 SRV_NAME=`hostname`
 NFS_SRV_SHORT=$(echo $NFS_SRV | cut -d . -f 1)
-NFS_BOOT=$NFS_SRV:$BOOT_SHARE_PATHnsl
+NFS_BOOT=$NFS_SRV:$BOOT_SHARE_PATH
 
 # compute key system configuration variables.
 NFS_SRV_IP=$(nslookup $NFS_SRV | grep "Address: " | head -n 1 | cut -d " " -f 2)
